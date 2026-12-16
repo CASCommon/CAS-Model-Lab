@@ -7,29 +7,11 @@ import struct
 from pathlib import Path
 
 import pytest
-from conftest import LLAMA_FACTS, gguf_text, write_gguf, write_safetensors
+from conftest import LLAMA_FACTS, gguf_text, hf_folder, write_gguf, write_safetensors
 
 from modellab.models import gguf, safetensors_meta
 from modellab.models.classify import classify
 from modellab.models.inspect import InspectError, inspect, scan
-
-
-def hf_folder(path: Path, **config) -> Path:
-    path.mkdir(parents=True, exist_ok=True)
-    facts = {
-        "architectures": ["LlamaForCausalLM"],
-        "max_position_embeddings": 4096,
-        "num_hidden_layers": 2,
-        "num_attention_heads": 4,
-        "num_key_value_heads": 2,
-        "hidden_size": 64,
-        "vocab_size": 100,
-    }
-    (path / "config.json").write_text(json.dumps({**facts, **config}))
-    (path / "tokenizer.json").write_text("{}")
-    write_safetensors(path / "model.safetensors", {"w": ("BF16", [10, 10], 200)})
-    return path
-
 
 # -- GGUF ---------------------------------------------------------------------------------------------
 

@@ -2,10 +2,15 @@ The first public version of CAS Model Lab: test, benchmark and compare language 
 
 **Which file?**
 
-- `CAS-Model-Lab-0.2.0-setup.exe` installs for your user account, without administrator rights.
-- `CAS-Model-Lab-0.2.0-portable.zip` runs from any folder and keeps everything beside the program.
+- `CAS-Model-Lab-0.2.1-setup.exe` installs for your user account, without administrator rights.
+- `CAS-Model-Lab-0.2.1-portable.zip` runs from any folder and keeps everything beside the program.
 
 You need Windows 10 or 11, 64-bit. NVIDIA cards need driver 580 or newer. Other cards and computers without one work, too.
+
+**Fixed since 0.2.0**
+
+- Original Hugging Face weights load on NVIDIA cards. In 0.2.0, every one of them failed there.
+- If a model needs PyTorch or llama.cpp, the app now says so before a benchmark starts and can install it on the spot.
 
 **What it does**
 

@@ -2,6 +2,8 @@
 
 Set MODELLAB_TEST_GGUF to a small instruction-tuned GGUF and MODELLAB_TEST_HF to a small safetensors folder.
 SmolLM2-360M-Instruct (Q8_0) and SmolLM2-135M are good choices and need well under 1 GB together.
+They run on the processor. With MODELLAB_TEST_DEVICE=cuda:0 they run on the graphics card, where the engines
+take other paths. Do that before every release.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ from modellab.inference.transformers_engine import TransformersEngine
 GGUF = os.environ.get("MODELLAB_TEST_GGUF")
 FOLDER = os.environ.get("MODELLAB_TEST_HF")
 SERVER = os.environ.get("MODELLAB_LLAMA_SERVER") or shutil.which("llama-server")
+DEVICE = os.environ.get("MODELLAB_TEST_DEVICE", "cpu")
 CAPITALS = "Q: What is the capital of France?\nA: Paris\n\nQ: What is the capital of Italy?\nA:"
 
 ENGINES = [
@@ -41,7 +44,7 @@ def new_engine(kind: str, logs: Path) -> LlamaCppEngine | TransformersEngine:
 @pytest.fixture
 async def loaded(request: pytest.FixtureRequest, tmp_path: Path):
     engine = new_engine(request.param, tmp_path)
-    await engine.load(LoadOptions(context=1024, device="cpu", threads=2))
+    await engine.load(LoadOptions(context=1024, device=DEVICE, threads=2))
     yield engine
     await engine.unload()
     assert not engine.alive()
@@ -120,7 +123,7 @@ async def test_prompt_longer_than_the_context(loaded):
 @pytest.mark.parametrize("kind", ENGINES)
 async def test_stopping_while_it_loads_leaves_nothing_behind(kind: str, tmp_path: Path):
     engine = new_engine(kind, tmp_path)
-    loading = asyncio.create_task(engine.load(LoadOptions(context=1024, device="cpu")))
+    loading = asyncio.create_task(engine.load(LoadOptions(context=1024, device=DEVICE)))
     await until(engine.alive)
     process = engine._process
     loading.cancel()
@@ -133,7 +136,7 @@ async def test_stopping_while_it_loads_leaves_nothing_behind(kind: str, tmp_path
 async def test_the_openai_api_gives_the_same_answers(tmp_path: Path):
     """llama-server also speaks the OpenAI API, so it can stand in for every server that does."""
     private = new_engine("gguf", tmp_path)
-    await private.load(LoadOptions(context=1024, device="cpu", threads=2))
+    await private.load(LoadOptions(context=1024, device=DEVICE, threads=2))
     address = str(private._http.base_url)
     key = private._http.headers["Authorization"].removeprefix("Bearer ")
     try:
@@ -167,7 +170,7 @@ async def test_sampling_defaults_of_a_repository_are_ignored(tmp_path: Path):
     texts = []
     for folder in (Path(FOLDER), altered):
         engine = TransformersEngine(folder, tmp_path)
-        await engine.load(LoadOptions(context=512, device="cpu"))
+        await engine.load(LoadOptions(context=512, device=DEVICE))
         texts.append((await ask(engine, "The cat sat on the mat. The cat sat on the", max_tokens=12)).text)
         await engine.unload()
     assert texts[0] == texts[1]
@@ -187,6 +190,6 @@ async def test_repository_code_does_not_run(tmp_path: Path):
     (folder / "config.json").write_text(json.dumps(config))
     engine = TransformersEngine(folder, tmp_path)
     with pytest.raises(EngineError, match="never runs"):
-        await engine.load(LoadOptions(context=512, device="cpu"))
+        await engine.load(LoadOptions(context=512, device=DEVICE))
     assert not marker.exists()
     assert not engine.alive()

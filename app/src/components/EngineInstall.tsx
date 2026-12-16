@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { post } from "../lib/api";
-import { fileSize } from "../lib/format";
+import { missingEngines, needs } from "../lib/engines";
+import { fileSize, joinNames } from "../lib/format";
 import { useLive } from "../lib/live";
-import type { Engine, Hardware, Status } from "../lib/types";
+import type { Engine, Hardware, Model, Status } from "../lib/types";
 import { Button, ErrorNotice, Meter, Notice } from "./ui";
 
 /** Offers the pinned llama.cpp or PyTorch for this computer and shows the installation. */
@@ -55,6 +56,19 @@ export function EngineInstall({ engine, status }: { engine: Engine; status: Stat
       <ErrorNotice error={progress?.state === "failed" ? new Error(progress.error) : control.error} />
     </div>
   );
+}
+
+/** Says which of the chosen models can't run yet, and installs what they need on the spot. */
+export function MissingEngines({ models, status }: { models: Model[]; status: Status | undefined }) {
+  return missingEngines(models, status).map((engine) => (
+    <Notice key={engine} tone="warning">
+      <p>
+        {joinNames(models.filter((m) => needs(m, engine)).map((m) => m.name))} can’t run yet.{" "}
+        {engine === "pytorch" ? "Original Hugging Face weights need PyTorch." : "GGUF files need llama.cpp."}
+      </p>
+      <EngineInstall engine={engine} status={status!} />
+    </Notice>
+  ));
 }
 
 /** Windows only: both engines crash or don't start without a current C++ runtime by Microsoft. */

@@ -219,20 +219,24 @@ class InferenceManager:
             options.device = advice["device"]
         return options
 
-    def _engine_for(self, model: dict[str, Any]) -> Engine:
-        if model["format"] == "gguf":
-            found = self._runtime.find()
-            if found is None:
-                raise EngineError("llama.cpp isn't installed yet. Install it in Settings to run GGUF models.")
-            return LlamaCppEngine(
-                Path(model["location"]), found[0], self._runtime.version(found[0]), self._logs
+    def missing(self, model: dict[str, Any]) -> str | None:
+        """What has to be installed before this model can run, or None."""
+        if model["format"] == "gguf" and self._runtime.find() is None:
+            return "llama.cpp isn't installed yet. Install it in Settings to run GGUF models."
+        if model["format"] == "safetensors" and not self._pytorch.versions()["torch"]:
+            return (
+                "Hugging Face weights need PyTorch. Install it in Settings, or use the GGUF version of "
+                "this model."
             )
+        return None
+
+    def _engine_for(self, model: dict[str, Any]) -> Engine:
+        if problem := self.missing(model):
+            raise EngineError(problem)
+        if model["format"] == "gguf":
+            server, _ = self._runtime.find()  # type: ignore[misc]
+            return LlamaCppEngine(Path(model["location"]), server, self._runtime.version(server), self._logs)
         if model["format"] == "safetensors":
-            if not self._pytorch.versions()["torch"]:
-                raise EngineError(
-                    "Hugging Face weights need PyTorch. Install it in Settings, or use the GGUF version of "
-                    "this model."
-                )
             return TransformersEngine(Path(model["location"]), self._logs, self._pytorch.site)
         endpoint = self._library.endpoint(model["endpoint_id"])
         if endpoint is None:

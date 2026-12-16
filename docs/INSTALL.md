@@ -23,7 +23,7 @@ The file isn't signed yet. Windows shows “Windows protected your PC”: choose
 is our file, compare its hash with `SHA256SUMS.txt`:
 
 ```
-Get-FileHash .\CAS-Model-Lab-0.2.0-setup.exe
+Get-FileHash .\CAS-Model-Lab-0.2.1-setup.exe
 ```
 
 ## Portable edition

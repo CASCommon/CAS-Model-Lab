@@ -74,6 +74,9 @@ class Comparisons:
         without = [m["name"] for m in models if not m["has_chat_template"]]  # type: ignore[index]
         if mode == "chat" and without:
             raise ComparisonError(f"{without[0]} has no chat template. Use raw completion instead.")
+        for model in models:
+            if problem := self._manager.missing(model):  # type: ignore[arg-type]
+                raise ComparisonError(f"{model['name']} can't run yet. {problem}")  # type: ignore[index]
 
         places, turns = list(range(len(models))), list(range(len(models)))
         if blind:

@@ -32,6 +32,23 @@ def write_safetensors(path: Path, tensors: dict[str, tuple[str, list[int], int]]
     path.write_bytes(struct.pack("<Q", len(raw)) + raw + b"\0" * offset)
 
 
+def hf_folder(path: Path, **config) -> Path:
+    path.mkdir(parents=True, exist_ok=True)
+    facts = {
+        "architectures": ["LlamaForCausalLM"],
+        "max_position_embeddings": 4096,
+        "num_hidden_layers": 2,
+        "num_attention_heads": 4,
+        "num_key_value_heads": 2,
+        "hidden_size": 64,
+        "vocab_size": 100,
+    }
+    (path / "config.json").write_text(json.dumps({**facts, **config}))
+    (path / "tokenizer.json").write_text("{}")
+    write_safetensors(path / "model.safetensors", {"w": ("BF16", [10, 10], 200)})
+    return path
+
+
 def gguf_value(value: Any) -> bytes:
     if isinstance(value, bool):
         return struct.pack("<I?", 7, value)
@@ -148,6 +165,7 @@ def scripted(monkeypatch: pytest.MonkeyPatch) -> type[ScriptedEngine]:
     monkeypatch.setattr(ScriptedEngine, "load_delay", 0.0)
     monkeypatch.setattr(ScriptedEngine, "load_error", None)
     monkeypatch.setattr(ScriptedEngine, "instances", [])
+    monkeypatch.setattr(manager_module.InferenceManager, "missing", lambda self, model: None)
     monkeypatch.setattr(manager_module.InferenceManager, "_engine_for", lambda self, model: ScriptedEngine())
     return ScriptedEngine
 

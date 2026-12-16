@@ -34,6 +34,11 @@ memory was really reserved, and the result page says where each model ran.
 `trust_remote_code` is off and there is no setting for it. Pickle checkpoints are refused because opening one can run code. Models that need
 their own code can often be used as GGUF.
 
+On a graphics card, Transformers 5.27 also replaces parts of nearly every model with compiled code from the Hugging Face Hub, unless it is told
+not to. Model Lab switches these Hub kernels off. They are code from repositories, they would have to be downloaded while a model loads, and
+results would depend on which of them exist for a computer. Version 0.2.0 didn't switch them off. Because its worker has no network access, no
+original weights loaded on NVIDIA cards.
+
 ## 5. Own header readers for GGUF and safetensors
 
 The app only needs names, shapes and metadata. Reading those takes about 300 lines, works without PyTorch or NumPy, and checks every length

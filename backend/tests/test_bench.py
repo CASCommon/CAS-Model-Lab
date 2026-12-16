@@ -13,8 +13,9 @@ from itertools import combinations, product
 from pathlib import Path
 
 import pytest
-from conftest import ScriptedEngine, until
+from conftest import ScriptedEngine, hf_folder, until
 
+from modellab import __version__
 from modellab.bench import pack as packs
 from modellab.bench import report
 from modellab.bench.engine import RunError
@@ -325,6 +326,24 @@ def test_verdicts():
     assert said([])["headline"] == "No answers were recorded yet."
 
 
+def test_a_verdict_when_nothing_could_run():
+    failed = [
+        {
+            "id": f"m{i}",
+            "title": title,
+            "state": "failed",
+            "complete": False,
+            "score": {"passed": 0, "total": 0},
+        }
+        for i, title in enumerate("AB")
+    ]
+    assert report.verdict(failed[:1], [], 60)["headline"] == "A could not run."
+    assert report.verdict(failed, [], 60)["headline"] == "None of the models could run."
+    assert report._unanswered(failed) == []
+    waiting = [{**failed[0], "state": "waiting"}, failed[1]]
+    assert report.verdict(waiting, [], 60)["headline"] == "No answers were recorded yet."
+
+
 def test_a_verdict_names_models_without_answers():
     silent = {"id": "m9", "title": "C", "complete": False, "score": {"passed": 0, "total": 0}}
     alone = {"id": "m0", "title": "A", "complete": True}
@@ -500,6 +519,34 @@ async def test_one_broken_model_does_not_stop_the_others(
     await until(lambda: state(lab, run_id) == "done")
     detail = report.run_detail(lab.db, lab.packs, run_id)
     assert all(m["complete"] for m in detail["models"])
+
+
+async def test_a_failed_run_can_be_repeated_after_an_update(
+    lab: Services, gguf_file: Path, scripted: type[ScriptedEngine]
+):
+    scripted.load_error = "Something that the next version fixes."
+    run_id = lab.bench.create(pack_sha256=CORE.sha256, model_ids=add_models(lab, gguf_file), per_category=1)
+    await until(lambda: state(lab, run_id) == "failed")
+    lab.db.execute("UPDATE runs SET app_version = '0.1.9'")
+    scripted.load_error = None
+    lab.bench.resume(run_id)
+    await until(lambda: state(lab, run_id) == "done")
+    detail = report.run_detail(lab.db, lab.packs, run_id)
+    assert all(m["complete"] and m["error"] is None for m in detail["models"])
+    assert detail["app_version"] == __version__  # the version that the answers come from
+
+
+@pytest.mark.parametrize("kind", ["gguf", "safetensors"])
+async def test_a_run_needs_its_engine(
+    lab: Services, gguf_file: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str
+):
+    """Better no run at all than one in which every model fails."""
+    monkeypatch.setattr(lab.runtime, "find", lambda: None)
+    monkeypatch.setattr(lab.pytorch, "versions", lambda: {"torch": None, "transformers": None})
+    model = lab.library.add_path(gguf_file if kind == "gguf" else hf_folder(tmp_path / "weights"))
+    with pytest.raises(RunError, match="can't run yet.*" + ("llama.cpp" if kind == "gguf" else "PyTorch")):
+        lab.bench.create(pack_sha256=CORE.sha256, model_ids=[model["id"]])
+    assert lab.db.all("SELECT 1 FROM runs") == []
 
 
 async def test_playground_is_refused_during_a_benchmark(

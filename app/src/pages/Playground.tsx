@@ -1,11 +1,13 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { MissingEngines } from "../components/EngineInstall";
 import { Numbers, SamplingFields, START } from "../components/Sampling";
 import { Button, ErrorNotice, Field, Notice, PageHead, Segmented, Select } from "../components/ui";
 import { generate, get, post, saveFile } from "../lib/api";
+import { missingEngines } from "../lib/engines";
 import { deviceName, memory, milliseconds, speed, tokens } from "../lib/format";
 import { currentCard, useLive } from "../lib/live";
-import type { Completion, EngineStatus, Model } from "../lib/types";
+import type { Completion, EngineStatus, Model, Status } from "../lib/types";
 
 interface Turn {
   role: "user" | "assistant";
@@ -15,6 +17,7 @@ interface Turn {
 
 export function Playground({ route }: { route: string[] }) {
   const models = useQuery({ queryKey: ["models"], queryFn: () => get<Model[]>("/api/models") });
+  const status = useQuery({ queryKey: ["status"], queryFn: () => get<Status>("/api/status") });
   const engine = useLive((s) => s.engine);
   const gpu = useLive(currentCard);
   const [wanted, setWanted] = useState(route[1] ?? engine?.model?.id ?? "");
@@ -31,6 +34,7 @@ export function Playground({ route }: { route: string[] }) {
   const [pace, heard] = usePace(busy);
 
   const model = models.data?.find((m) => m.id === wanted);
+  const chosen = model ? [model] : [];
   const ready = engine?.model?.id === wanted && engine.busy_with === null;
   const loading = engine?.state === "loading" && engine.busy_with === null;
   const canChat = model?.has_chat_template ?? false;
@@ -152,7 +156,11 @@ export function Playground({ route }: { route: string[] }) {
         ) : loading ? (
           <Button onClick={stop}>Stop loading</Button>
         ) : (
-          <Button kind="primary" disabled={!wanted || load.isPending} onClick={() => load.mutate()}>
+          <Button
+            kind="primary"
+            disabled={!wanted || load.isPending || missingEngines(chosen, status.data).length > 0}
+            onClick={() => load.mutate()}
+          >
             Load model
           </Button>
         )}
@@ -172,6 +180,7 @@ export function Playground({ route }: { route: string[] }) {
               : model?.fit?.headline}
         </p>
       </div>
+      <MissingEngines models={chosen} status={status.data} />
       <ErrorNotice error={load.error ?? unload.error ?? save.error ?? problem} />
       {save.data && <Notice>Saved to {save.data}.</Notice>}
       {ready && engine.report?.notes.map((note) => <Notice key={note}>{note}</Notice>)}

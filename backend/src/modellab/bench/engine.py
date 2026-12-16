@@ -85,6 +85,9 @@ class BenchEngine:
         models = [self._library.get(m) for m in model_ids]
         if None in models:
             raise RunError("One of the chosen models is no longer in the library.")
+        for model in models:
+            if problem := self._manager.missing(model):  # type: ignore[arg-type]
+                raise RunError(f"{model['name']} can't run yet. {problem}")  # type: ignore[index]
         items = packs.select(pack, per_category)
         run_id = new_id("run")
         settings = {
@@ -198,15 +201,15 @@ class BenchEngine:
         self._active, self._stop_as = run_id, None
         run = self._db.one("SELECT * FROM runs WHERE id = ?", (run_id,))
         assert run is not None
-        self._db.update(
-            "runs",
-            run_id,
-            {
-                "state": "running",
-                "started_at": run["started_at"] or now(),
-                "hardware_id": self._hardware.remember(self._db),
-            },
-        )
+        changes = {
+            "state": "running",
+            "started_at": run["started_at"] or now(),
+            "hardware_id": self._hardware.remember(self._db),
+        }
+        own_models = "SELECT id FROM run_models WHERE run_id = ?"
+        if not self._db.one(f"SELECT 1 FROM results WHERE run_model_id IN ({own_models}) LIMIT 1", (run_id,)):
+            changes["app_version"] = __version__  # an update can come between a failed try and the next one
+        self._db.update("runs", run_id, changes)
         self._changed(run_id)
         state, error = "failed", None
         try:

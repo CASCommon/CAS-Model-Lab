@@ -2,16 +2,25 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type CSSProperties } from "react";
+import { MissingEngines } from "../components/EngineInstall";
 import { ModelChoices } from "../components/ModelChoices";
 import { Numbers, SamplingFields, START } from "../components/Sampling";
 import { modelColor } from "../components/Strips";
 import { Button, Confirm, ErrorNotice, Field, Notice, PageHead, Segmented } from "../components/ui";
 import { get, post, remove } from "../lib/api";
+import { missingEngines } from "../lib/engines";
 import { pValue, when } from "../lib/format";
 import { useLive } from "../lib/live";
 import { remember, useRemembered } from "../lib/remember";
 import { go } from "../lib/router";
-import type { Comparison as Result, ComparisonAnswer, ComparisonOverview, Model, SamplingOptions } from "../lib/types";
+import type {
+  Comparison as Result,
+  ComparisonAnswer,
+  ComparisonOverview,
+  Model,
+  SamplingOptions,
+  Status,
+} from "../lib/types";
 
 const TIE = "tie";
 const LETTERS = ["A", "B", "C", "D"];
@@ -36,6 +45,7 @@ export function Comparison({ id }: { id?: string }) {
 function NewComparison() {
   const queries = useQueryClient();
   const models = useQuery({ queryKey: ["models"], queryFn: () => get<Model[]>("/api/models") });
+  const status = useQuery({ queryKey: ["status"], queryFn: () => get<Status>("/api/status") });
   const [form, setForm] = useRemembered<Form>("comparison", EMPTY);
   const busyWith = useLive((s) => s.engine?.busy_with ?? null);
   const change = (changes: Partial<Form>) => setForm({ ...form, ...changes });
@@ -63,15 +73,17 @@ function NewComparison() {
   const problem =
     picked.length < 2
       ? "Choose two to four models."
-      : mode === "chat" && without.length > 0
-        ? `${without[0]!.name} has no chat template, so it can only continue text.`
-        : !form.prompt.trim()
-          ? "Write a prompt."
-          : busyWith === "benchmark"
-            ? "A benchmark is using the graphics card. Pause it, or wait until it has finished."
-            : busyWith === "comparison"
-              ? "Another comparison is still running."
-              : null;
+      : missingEngines(picked, status.data).length > 0
+        ? "Install what is missing first, or leave those models out."
+        : mode === "chat" && without.length > 0
+          ? `${without[0]!.name} has no chat template, so it can only continue text.`
+          : !form.prompt.trim()
+            ? "Write a prompt."
+            : busyWith === "benchmark"
+              ? "A benchmark is using the graphics card. Pause it, or wait until it has finished."
+              : busyWith === "comparison"
+                ? "Another comparison is still running."
+                : null;
 
   return (
     <>
@@ -128,6 +140,7 @@ function NewComparison() {
           </label>
         </section>
       </div>
+      <MissingEngines models={picked} status={status.data} />
       <ErrorNotice error={start.error} />
       <div className="lab-start">
         <Button kind="primary" disabled={problem !== null || start.isPending} onClick={() => start.mutate()}>

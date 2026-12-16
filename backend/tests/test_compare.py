@@ -159,7 +159,8 @@ async def test_one_model_that_fails(lab: Services, gguf_file: Path, scripted, mo
         lab.comparisons.vote(result["id"], failed[0]["id"])
 
 
-async def test_bad_requests(lab: Services, gguf_file: Path):
+async def test_bad_requests(lab: Services, gguf_file: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(lab.runtime, "find", lambda: None)
     ids = add_models(lab, gguf_file, 2)
     for changes, message in (
         ({"model_ids": ids[:1]}, "two to four"),
@@ -167,6 +168,7 @@ async def test_bad_requests(lab: Services, gguf_file: Path):
         ({"model_ids": [ids[0], "m_nope"]}, "no longer in the library"),
         ({"prompt": "  "}, "prompt"),
         ({"mode": "chat"}, "no chat template"),
+        ({}, "Model-0-Base can't run yet. llama.cpp isn't installed"),
     ):
         wanted = {"model_ids": ids, **changes}
         with pytest.raises(ComparisonError, match=message):

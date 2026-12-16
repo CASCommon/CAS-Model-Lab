@@ -1,5 +1,13 @@
 # Changes
 
+## 0.2.1
+
+- Original Hugging Face weights run on NVIDIA cards. In 0.2.0 every one of them failed to load there, with a message about
+  `kernels-community/rotary`. To repeat a failed benchmark, open it and choose “Retry what failed”.
+- If a chosen model needs PyTorch or llama.cpp and it isn't installed, the Benchmark Lab, the comparison and the playground say so and can
+  install it on the spot. Before, the benchmark started and failed.
+- A benchmark in which no model could run says so in its heading.
+
 ## 0.2.0
 
 The first public version.

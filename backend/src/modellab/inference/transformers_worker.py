@@ -21,6 +21,10 @@ from .base import VC_RUNTIME_HINT, out_of_memory
 # Nothing in this process may reach the network: the weights are already on disk.
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
+# On a graphics card, Transformers replaces parts of nearly every model with compiled code from the Hugging
+# Face Hub, unless it is told not to. Without the network that code is missing, and no model would load. Model
+# Lab doesn't run code from repositories anyway.
+os.environ["USE_HUB_KERNELS"] = "NO"
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 os.environ["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"  # so that cuda:1 is the card NVML calls 1
@@ -155,7 +159,12 @@ class Worker:
         try:
             self._tokenizer = transformers.AutoTokenizer.from_pretrained(path, **safe)
             self._model = transformers.AutoModelForCausalLM.from_pretrained(
-                path, dtype=getattr(torch, dtype), device_map={"": device}, use_safetensors=True, **safe
+                path,
+                dtype=getattr(torch, dtype),
+                device_map={"": device},
+                use_safetensors=True,
+                use_kernels=False,
+                **safe,
             )
         except torch.OutOfMemoryError as exc:
             raise WorkerError(

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
 import subprocess
 import sys
@@ -19,7 +20,7 @@ from modellab.hardware import HardwareMonitor, Nvml, advise, card_index
 from modellab.inference.base import out_of_memory
 from modellab.inference.llama_cpp import explain_failure, read_log, where_it_runs
 from modellab.inference.transformers_engine import explain_crash
-from modellab.inference.transformers_worker import StopText, _supported
+from modellab.inference.transformers_worker import StopText, Worker, _supported
 from modellab.models.estimate import GIB, Shape, fit
 from modellab.paths import AlreadyRunning, DataDirLock
 
@@ -355,6 +356,45 @@ def test_stop_text_is_never_shown():
     stop = StopText(["\nQuestion:"])
     shown = "".join(stop.push(piece) for piece in ["a\nQue", "en"]) + stop.finish()
     assert (shown, stop.hit) == ("a\nQueen", False)
+
+
+@pytest.mark.parametrize("device", ["cpu", "cuda:0"])
+def test_transformers_gets_no_code_from_the_hub(device: str, monkeypatch: pytest.MonkeyPatch):
+    """Left alone, it fetches compiled code for every model on a graphics card, and fails without network."""
+    asked: dict[str, dict] = {}
+
+    def loader(name: str, **attributes):
+        def from_pretrained(path: str, **options):
+            asked[name] = options
+            return SimpleNamespace(eval=lambda: None, **attributes)
+
+        return SimpleNamespace(from_pretrained=from_pretrained)
+
+    card = SimpleNamespace(
+        is_available=lambda: True,
+        get_device_capability=lambda index: (12, 0),
+        get_arch_list=lambda: ["sm_120"],
+        memory_allocated=lambda device: 1,
+        max_memory_allocated=lambda device: 2,
+    )
+    quiet = SimpleNamespace(set_verbosity_error=lambda: None, disable_progress_bar=lambda: None)
+    torch = SimpleNamespace(__version__="2", cuda=card, bfloat16="bf16", OutOfMemoryError=MemoryError)
+    transformers = SimpleNamespace(
+        __version__="5",
+        logging=quiet,
+        AutoTokenizer=loader("tokenizer", chat_template=None),
+        AutoModelForCausalLM=loader("model", config=None),
+    )
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    monkeypatch.setitem(sys.modules, "transformers", transformers)
+    sent: list[str] = []
+    worker = Worker(SimpleNamespace(send=lambda kind, **data: sent.append(kind)))
+    worker.handle({"type": "load", "path": "somewhere", "device": device, "dtype": "bfloat16"})
+    assert sent == ["loaded"]
+    assert asked["model"]["use_kernels"] is False
+    assert os.environ["USE_HUB_KERNELS"] == "NO"
+    for options in asked.values():
+        assert options["local_files_only"] is True and options["trust_remote_code"] is False
 
 
 def test_local_and_external_addresses():

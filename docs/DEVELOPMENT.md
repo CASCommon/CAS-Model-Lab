@@ -26,7 +26,11 @@ MODELLAB_TEST_GGUF=path\to\smollm2-360m-instruct-q8_0.gguf
 MODELLAB_TEST_HF=path\to\SmolLM2-135M
 MODELLAB_LLAMA_SERVER=path\to\llama-server.exe
 MODELLAB_TEST_OLLAMA=http://127.0.0.1:11434
+MODELLAB_TEST_DEVICE=cuda:0
 ```
+
+The last line runs them on the graphics card instead of the processor. PyTorch, Transformers and llama.cpp take other paths there, and the
+checks on GitHub have no card.
 
 Useful commands, all with `uv run modellab`:
 
@@ -57,7 +61,8 @@ npm run tauri dev              # the desktop program with live reload
 
 1. Change the version in `app/package.json`, `app/src-tauri/tauri.conf.json`, `app/src-tauri/Cargo.toml`, `backend/pyproject.toml` and
    `backend/src/modellab/__init__.py`, and describe the changes in `CHANGELOG.md`.
-2. Build everything with one command:
+2. Run the tests with real models on an NVIDIA card, with `MODELLAB_TEST_DEVICE=cuda:0`.
+3. Build everything with one command:
 
 ```
 cd backend
@@ -67,7 +72,7 @@ uv run python ../scripts/build-release.py
 It checks that the versions agree, puts Python and the backend together, collects the license texts, builds the installer and the portable
 edition, and writes their checksums to `release/<version>`. It works on Windows, and on Linux with the Rust target `x86_64-pc-windows-gnu`, mingw-w64 and makensis.
 
-3. On GitHub, open Releases, choose “Draft a new release”, enter a tag such as `v0.2.0`, and attach the files.
+4. On GitHub, open Releases, choose “Draft a new release”, enter a tag such as `v0.2.1`, and attach the files.
 
 The workflow “Windows files” builds the same on a clean Windows machine, if you start it under Actions. It publishes nothing: the files are
 attached to its run.

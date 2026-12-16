@@ -200,7 +200,11 @@ def verdict(models: list[dict[str, Any]], pairs: list[dict[str, Any]], total: in
     """What a run shows, in two plain sentences that never claim more than the numbers allow."""
     scored = [m for m in models if m["score"]["total"]]
     if not scored:
-        return {"headline": "No answers were recorded yet.", "detail": ""}
+        headline = "No answers were recorded yet."
+        if models and all(m["state"] == "failed" for m in models):
+            one = len(models) == 1
+            headline = f"{models[0]['title']} could not run." if one else "None of the models could run."
+        return {"headline": headline, "detail": ""}
     said = _verdict(scored, pairs, total)
     if missing := [m["title"] for m in models if not m["score"]["total"]]:
         verb = "has" if len(missing) == 1 else "have"
@@ -283,7 +287,9 @@ def differences(models: list[dict[str, Any]]) -> list[str]:
 
 
 def _unanswered(models: list[dict[str, Any]]) -> list[str]:
-    if len(models) > 1 and any(not m["complete"] for m in models if m["state"] in ("done", "failed")):
+    if len(models) < 2 or not any(m["score"]["total"] for m in models):
+        return []
+    if any(not m["complete"] for m in models if m["state"] in ("done", "failed")):
         return ["Not every model answered every question, so the totals cover different questions."]
     return []
 

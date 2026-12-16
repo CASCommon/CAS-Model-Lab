@@ -1,6 +1,6 @@
 [package]
 name = "cas-model-lab"
-version = "0.2.0"
+version = "0.2.1"
 description = "CAS Model Lab desktop app"
 authors = ["Common Adaptive Systems"]
 license = "Apache-2.0"

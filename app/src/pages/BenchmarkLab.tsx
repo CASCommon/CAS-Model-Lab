@@ -1,19 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { CppRuntimeNotice, MissingEngines } from "../components/EngineInstall";
 import { ModelChoices } from "../components/ModelChoices";
 import { Button, ErrorNotice, Notice, PageHead, Segmented, Select } from "../components/ui";
 import { get, post } from "../lib/api";
+import { missingEngines } from "../lib/engines";
 import { joinNames, tokens } from "../lib/format";
 import { goLive, useLive } from "../lib/live";
 import { useRemembered } from "../lib/remember";
 import { marginOf, sizesOf } from "../lib/sizes";
-import type { Model, OfferedPack } from "../lib/types";
+import type { Model, OfferedPack, Status } from "../lib/types";
 
 const CONTEXTS = [2048, 4096, 8192, 16384, 32768];
 
 export function BenchmarkLab({ route }: { route: string[] }) {
   const models = useQuery({ queryKey: ["models"], queryFn: () => get<Model[]>("/api/models") });
   const packs = useQuery({ queryKey: ["packs"], queryFn: () => get<OfferedPack[]>("/api/packs") });
+  const status = useQuery({ queryKey: ["status"], queryFn: () => get<Status>("/api/status") });
   const queries = useQueryClient();
   const busy = useLive((s) => s.live !== null);
   const [chosen, setChosen] = useState<string[]>(route[1] ? [route[1]] : []);
@@ -43,6 +46,7 @@ export function BenchmarkLab({ route }: { route: string[] }) {
   const picked = chosen.map((id) => models.data.find((m) => m.id === id)).filter((m): m is Model => !!m);
   const mixed = new Set(picked.map((m) => m.variant)).size > 1;
   const precision = new Set(picked.map((m) => m.quantization)).size > 1;
+  const missing = missingEngines(picked, status.data).length > 0;
   const tooBig = picked.filter((m) => m.fit?.verdict === "too_big");
   const tooShort = picked.filter((m) => m.context_length !== null && m.context_length < needed);
 
@@ -117,6 +121,8 @@ export function BenchmarkLab({ route }: { route: string[] }) {
         </section>
       </div>
 
+      {picked.length > 0 && status.data && <CppRuntimeNotice hardware={status.data.hardware} />}
+      <MissingEngines models={picked} status={status.data} />
       {mixed && (
         <Notice tone="warning">
           You chose both base and instruction-tuned models. They are built for different jobs, so judge each kind on its own.
@@ -141,13 +147,15 @@ export function BenchmarkLab({ route }: { route: string[] }) {
       )}
       <ErrorNotice error={start.error} />
       <div className="lab-start">
-        <Button kind="primary" disabled={picked.length === 0 || start.isPending} onClick={() => start.mutate()}>
+        <Button kind="primary" disabled={picked.length === 0 || missing || start.isPending} onClick={() => start.mutate()}>
           {busy ? "Add to the queue" : "Start benchmark"}
         </Button>
         <span>
           {picked.length === 0
             ? "Choose at least one model."
-            : `${tokens(size.questions)} questions for ${joinNames(picked.map((m) => m.name))}, ${tokens(size.questions * picked.length)} answers in total.`}
+            : missing
+              ? "Install what is missing first, or leave those models out."
+              : `${tokens(size.questions)} questions for ${joinNames(picked.map((m) => m.name))}, ${tokens(size.questions * picked.length)} answers in total.`}
         </span>
       </div>
     </>

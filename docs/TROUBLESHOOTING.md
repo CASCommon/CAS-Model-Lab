@@ -45,6 +45,12 @@ don't fit are split between the card and system memory, which is much slower.
 
 ## Models
 
+**“Version … of 'kernels-community/rotary' is not available”.** Version 0.2.0 couldn't load original Hugging Face weights on NVIDIA cards.
+Update to 0.2.1 or newer, open the failed benchmark and choose “Retry what failed”.
+
+**“… can't run yet”.** GGUF files need llama.cpp, and original Hugging Face weights need PyTorch. The Benchmark Lab, the comparison and the
+playground offer to install what is missing, and so does Settings.
+
 **A model on a network drive is missing.** Use the full path, such as `\\nas\models`. Drive letters of network drives don't exist for
 programs that run as administrator.
 
