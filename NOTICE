@@ -1,0 +1,14 @@
+CAS Model Lab
+Copyright 2026 Common Adaptive Systems LLC
+
+This product includes software developed by Common Adaptive Systems LLC
+(https://www.commonadaptivesystems.com).
+
+The Apache License 2.0 does not grant permission to use the names "Common Adaptive Systems", "CAS" and
+"CAS Model Lab" or the CAS logo (cas-logo.webp), except to describe where this software comes from. If you
+distribute a changed version, replace the logo and give it a different name.
+
+The benchmarks in backend/src/modellab/packs keep the licenses of their authors: GSM8K and MMLU the MIT
+License, ARC-Challenge the Creative Commons Attribution-ShareAlike 4.0 license. Software by others that is
+included or downloaded is listed in THIRD_PARTY_NOTICES.md, and its license texts are in
+THIRD_PARTY_LICENSES.txt.

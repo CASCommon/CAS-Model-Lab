@@ -1,0 +1,43 @@
+name: Something doesn't work
+description: Report a problem with CAS Model Lab
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? Error messages help a lot, word for word.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: At the bottom of Settings
+      placeholder: 0.2.0
+    validations:
+      required: true
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Edition
+      options: [Installer, Portable, From source]
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware and system
+      placeholder: Windows 11, RTX 4070, driver 591.44, 32 GB of memory
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model, if it is about one
+      placeholder: Qwen/Qwen3-4B-Base, safetensors
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Settings opens their folder. They contain file paths but no prompts or answers. Please remove names you don't want to share.
+      render: text

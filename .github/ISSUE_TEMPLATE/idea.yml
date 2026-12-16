@@ -1,0 +1,17 @@
+name: An idea
+description: Suggest a feature or a benchmark
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to find out or do?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: How could that look?
+  - type: input
+    id: license
+    attributes:
+      label: For a benchmark, its license and where it comes from

@@ -1,0 +1,47 @@
+# Builds the Windows editions on a clean Windows machine when somebody presses "Run workflow". It publishes nothing:
+# the files are attached to the run, and a person makes the release from them.
+name: Windows files
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Test the backend
+        working-directory: backend
+        run: |
+          uv sync --frozen
+          uv run pytest
+      - name: Test the interface
+        working-directory: app
+        run: |
+          npm ci
+          npm test
+      - name: Build the installer and the portable edition
+        working-directory: backend
+        run: uv run python ../scripts/build-release.py
+      - name: Say where the files come from
+        if: ${{ !github.event.repository.private }} # GitHub offers this for public repositories only
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            release/*/*.exe
+            release/*/*.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: release/*/*

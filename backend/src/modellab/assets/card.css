@@ -1,0 +1,178 @@
+/* The scorecard: one picture of 1200 by 630 pixels. */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 1200px;
+  height: 630px;
+  overflow: hidden;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  width: 1200px;
+  height: 630px;
+  padding: 46px 56px 42px;
+  background: #110d16;
+  color: #efeade;
+  font: 400 18px/1.45 "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+header img {
+  flex: none;
+}
+
+header div {
+  min-width: 0;
+}
+
+h1 {
+  overflow: hidden;
+  font-size: 42px;
+  line-height: 1.12;
+  letter-spacing: -0.018em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+header p {
+  margin-top: 4px;
+  color: #c0b7c8;
+  font-size: 21px;
+}
+
+small {
+  display: block;
+  margin-top: 4px;
+  color: #988fa2;
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.strips {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space);
+}
+
+.strip {
+  display: flex;
+  gap: 12px;
+  height: var(--row);
+}
+
+.title {
+  flex: none;
+  align-self: end;
+  width: 292px;
+  padding-right: 10px;
+  font-size: 25px;
+  line-height: 1.15;
+}
+
+.title b {
+  display: block;
+  overflow: hidden;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.score {
+  flex: none;
+  align-self: end;
+  width: 168px;
+  line-height: 1;
+  text-align: right;
+}
+
+.score b {
+  font-size: 42px;
+  letter-spacing: -0.02em;
+}
+
+.group {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.group i {
+  position: relative;
+  flex: 1;
+  min-width: 1px;
+  margin: 0 1px;
+  border-bottom: 3px solid #4b3f59;
+}
+
+.group i.right {
+  border-color: var(--model);
+}
+
+.group i.right::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--share) * 100%);
+  background: linear-gradient(to top, var(--model), color-mix(in oklab, var(--model) 24%, transparent));
+}
+
+footer {
+  color: #c0b7c8;
+}
+
+footer p:last-child {
+  overflow: hidden;
+  color: #988fa2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-1 {
+  --row: 190px;
+  --space: 0;
+}
+
+.card-2 {
+  --row: 124px;
+  --space: 34px;
+}
+
+.card-3 {
+  --row: 88px;
+  --space: 26px;
+}
+
+.card-4 {
+  --row: 68px;
+  --space: 20px;
+}
+
+.card-5 {
+  --row: 56px;
+  --space: 14px;
+}
+
+.card-4 .score b,
+.card-5 .score b {
+  font-size: 32px;
+}
+
+.card-5 .title {
+  font-size: 21px;
+}

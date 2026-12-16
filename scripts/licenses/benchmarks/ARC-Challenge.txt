@@ -1,0 +1,12 @@
+ARC-Challenge, the challenge set of the AI2 Reasoning Challenge
+
+By Peter Clark, Isaac Cowhey, Oren Etzioni, Tushar Khot, Ashish Sabharwal, Carissa Schoenick and Oyvind Tafjord,
+Allen Institute for AI
+https://huggingface.co/datasets/allenai/ai2_arc
+
+Licensed under Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0):
+https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+Changes in CAS Model Lab: The test questions were converted to Model Lab's file format. Options are always lettered A, B, C
+and so on, while some originals count from 1. Five training questions were added in front of every question as
+examples. The result, backend/src/modellab/packs/arc-challenge-1.0.0.json, is available under the same license.
